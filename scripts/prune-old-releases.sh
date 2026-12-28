@@ -13,16 +13,17 @@ this_repo="${GITHUB_REPOSITORY:?}"
 # list came back empty, every loop below had nothing to walk, and the run still announced the
 # prune complete. A repo with no tags answers Not Found; anything else means the answer is unknown.
 all_tags() {
-  local out status
+  local out status repo
+  repo=${1:?repository required}
   set +e
-  out=$(gh api "repos/$1/git/refs/tags" --jq '.[].ref' 2>&1)
+  out=$(gh api "repos/${repo}/git/refs/tags" --jq '.[].ref' 2>&1)
   status=$?
   set -e
   if [[ ${status} -ne 0 ]]; then
-    if printf '%s' "${out}" | grep -q 'Not Found'; then
+    if [[ ${out} == *'Not Found'* ]]; then
       return 0
     fi
-    echo "prune-old-releases: cannot list tags for $1: ${out}" >&2
+    echo "prune-old-releases: cannot list tags for ${repo}: ${out}" >&2
     exit 1
   fi
   printf '%s\n' "${out}" | sed 's#refs/tags/##'
@@ -81,7 +82,7 @@ while read -r t; do
   set -e
   if [[ ${status} -eq 0 ]]; then
     echo "deleted dangling tag ${t}"
-  elif printf '%s' "${out}" | grep -q 'Reference does not exist'; then
+  elif [[ ${out} == *'Reference does not exist'* ]]; then
     echo "tag ${t} already gone"
   else
     echo "prune-old-releases: could not delete tag ${t}: ${out}" >&2

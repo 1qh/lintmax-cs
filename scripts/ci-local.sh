@@ -2,12 +2,14 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "${root}"
-DOTNET_ROOT=$(dotnet --list-runtimes | head -1 | sed 's#.*\[\(.*\)/shared/.*#\1#')
-export DOTNET_ROOT
 work=$(mktemp -d)
 trap 'rm -rf "${work}"' EXIT
+dotnet --list-runtimes > "${work}/runtimes"
+DOTNET_ROOT=$(sed -n '1s#.*\[\(.*\)/shared/.*#\1#p' "${work}/runtimes")
+test -d "${DOTNET_ROOT}"
+export DOTNET_ROOT
 dotnet pack -c Release -o "${work}/pack" > "${work}/pack.log" 2>&1 || {
-  grep -E 'error|warning' "${work}/pack.log" | sort -u >&2
+  cat "${work}/pack.log" >&2
   echo 'pack failed' >&2
   exit 1
 }

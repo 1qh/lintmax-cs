@@ -11,7 +11,8 @@ if [[ -n ${LINTMAX_SOURCE:-} ]]; then
   args+=(--add-source "${LINTMAX_SOURCE}")
 fi
 
-if dotnet tool list -g | grep -q lintmax-cs; then
+installed=$(dotnet tool list -g)
+if [[ ${installed} == *lintmax-cs* ]]; then
   dotnet tool update -g "${args[@]}" > /dev/null 2>&1
 else
   dotnet tool install -g "${args[@]}" > /dev/null 2>&1
